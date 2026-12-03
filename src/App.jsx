@@ -6,9 +6,10 @@ import { NotificationProvider } from './context/NotificationContext';
 import { MainLayout } from './components/layout/MainLayout';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
 
-// Public / Landing
+// Public / Auth / Error Pages
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/auth/LoginPage';
+import { UnauthorizedPage } from './pages/UnauthorizedPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { EditPage } from './pages/dev/EditPage';
 
@@ -40,7 +41,7 @@ import { PatientDocumentsPage } from './pages/patient/PatientDocumentsPage';
 import { PharmacyQueue } from './pages/pharmacy/PharmacyQueue';
 import { PharmacyStockPage } from './pages/pharmacy/PharmacyStockPage';
 
-// Shared
+// Shared Authenticated Pages
 import { NotificationsPage } from './pages/NotificationsPage';
 import { SettingsPage } from './pages/SettingsPage';
 
@@ -51,38 +52,84 @@ export default function App() {
         <NotificationProvider>
           <BrowserRouter>
             <Routes>
-              {/* Standalone Landing & Presentation Links */}
-              <Route path="/home" element={<LandingPage />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/edit" element={<EditPage />} />
+              {/* ── PUBLIC ENTRY & AUTH ROUTES ── */}
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/home" element={<Navigate to="/" replace />} />
+              <Route path="/login" element={<LoginPage defaultTab="login" />} />
+              <Route path="/signup" element={<LoginPage defaultTab="signup" />} />
 
-              {/* 4 Portals in MainLayout — 100% Clickable & Open for Presentation */}
-              <Route element={<MainLayout />}>
-                {/* Default route jumps straight into Hospital Portal */}
-                <Route path="/" element={<Navigate to="/hospital" replace />} />
+              {/* Dedicated Login & Sign Up Routes per Portal */}
+              <Route path="/hospital/login" element={<LoginPage fixedRole="HOSPITAL" defaultTab="login" />} />
+              <Route path="/hospital/signup" element={<LoginPage fixedRole="HOSPITAL" defaultTab="signup" />} />
 
-                {/* ── 1. HOSPITAL PORTAL ── */}
-                <Route path="/hospital" element={<HospitalOverviewPage />} />
+              <Route path="/doctor/login" element={<LoginPage fixedRole="DOCTOR" defaultTab="login" />} />
+              <Route path="/doctor/signup" element={<LoginPage fixedRole="DOCTOR" defaultTab="signup" />} />
+
+              <Route path="/patient/login" element={<LoginPage fixedRole="PATIENT" defaultTab="login" />} />
+              <Route path="/patient/signup" element={<LoginPage fixedRole="PATIENT" defaultTab="signup" />} />
+
+              <Route path="/pharmacist/login" element={<LoginPage fixedRole="PHARMACIST" defaultTab="login" />} />
+              <Route path="/pharmacist/signup" element={<LoginPage fixedRole="PHARMACIST" defaultTab="signup" />} />
+              <Route path="/pharmacy/login" element={<Navigate to="/pharmacist/login" replace />} />
+              <Route path="/pharmacy/signup" element={<Navigate to="/pharmacist/signup" replace />} />
+
+              <Route path="/unauthorized" element={<UnauthorizedPage />} />
+
+              {/* Protected Developer Settings (Requires Login) */}
+              <Route
+                path="/edit"
+                element={
+                  <ProtectedRoute loginPath="/login">
+                    <EditPage />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* ── 1. PROTECTED HOSPITAL PORTAL (HOSPITAL ROLE ONLY) ── */}
+              <Route
+                element={
+                  <ProtectedRoute allowedRoles={['HOSPITAL']} loginPath="/hospital/login">
+                    <MainLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route path="/hospital" element={<Navigate to="/hospital/overview" replace />} />
                 <Route path="/hospital/overview" element={<HospitalOverviewPage />} />
                 <Route path="/hospital/appointments" element={<HospitalAppointmentsPage />} />
                 <Route path="/hospital/book-appointment" element={<HospitalBookAppointmentPage />} />
                 <Route path="/hospital/register-patient" element={<HospitalRegisterPatientPage />} />
                 <Route path="/hospital/staff" element={<ManageStaffPage />} />
-                <Route path="/hospital/dashboard" element={<Navigate to="/hospital" replace />} />
+                <Route path="/hospital/dashboard" element={<Navigate to="/hospital/overview" replace />} />
                 <Route path="/hospital/register" element={<Navigate to="/hospital/register-patient" replace />} />
                 <Route path="/hospital/book" element={<Navigate to="/hospital/book-appointment" replace />} />
+              </Route>
 
-                {/* ── 2. DOCTOR PORTAL ── */}
-                <Route path="/doctor" element={<DoctorQueue />} />
+              {/* ── 2. PROTECTED DOCTOR PORTAL (DOCTOR ROLE ONLY) ── */}
+              <Route
+                element={
+                  <ProtectedRoute allowedRoles={['DOCTOR']} loginPath="/doctor/login">
+                    <MainLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route path="/doctor" element={<Navigate to="/doctor/queue" replace />} />
                 <Route path="/doctor/queue" element={<DoctorQueue />} />
                 <Route path="/doctor/patients/:patientId" element={<DoctorPatientDetailPage />} />
                 <Route path="/doctor/consultation/:appointmentId" element={<ConsultationPage />} />
                 <Route path="/doctor/consultation" element={<ConsultationPage />} />
                 <Route path="/doctor/scan-prescription" element={<ScanPrescriptionPage />} />
                 <Route path="/doctor/second-opinion" element={<SecondOpinionPage />} />
+              </Route>
 
-                {/* ── 3. PATIENT PORTAL ── */}
-                <Route path="/patient" element={<PatientDashboard />} />
+              {/* ── 3. PROTECTED PATIENT PORTAL (PATIENT ROLE ONLY) ── */}
+              <Route
+                element={
+                  <ProtectedRoute allowedRoles={['PATIENT']} loginPath="/patient/login">
+                    <MainLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route path="/patient" element={<Navigate to="/patient/dashboard" replace />} />
                 <Route path="/patient/dashboard" element={<PatientDashboard />} />
                 <Route path="/patient/timeline" element={<PatientTimeline />} />
                 <Route path="/patient/health-profile" element={<HealthProfilePage />} />
@@ -93,18 +140,34 @@ export default function App() {
                 <Route path="/patient/reminders" element={<SmartRemindersPage />} />
                 <Route path="/patient/profile" element={<Navigate to="/patient/health-profile" replace />} />
                 <Route path="/patient/dynamic-records" element={<Navigate to="/patient/records" replace />} />
+              </Route>
 
-                {/* ── 4. PHARMACIST PORTAL ── */}
-                <Route path="/pharmacist" element={<PharmacyQueue />} />
+              {/* ── 4. PROTECTED PHARMACIST PORTAL (PHARMACIST ROLE ONLY) ── */}
+              <Route
+                element={
+                  <ProtectedRoute allowedRoles={['PHARMACIST']} loginPath="/pharmacist/login">
+                    <MainLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route path="/pharmacist" element={<Navigate to="/pharmacist/queue" replace />} />
                 <Route path="/pharmacist/queue" element={<PharmacyQueue />} />
                 <Route path="/pharmacist/history" element={<PharmacyStockPage />} />
                 <Route path="/pharmacist/stock" element={<PharmacyStockPage />} />
-                <Route path="/pharmacy" element={<Navigate to="/pharmacist" replace />} />
-                <Route path="/pharmacy/queue" element={<Navigate to="/pharmacist" replace />} />
+                <Route path="/pharmacy" element={<Navigate to="/pharmacist/queue" replace />} />
+                <Route path="/pharmacy/queue" element={<Navigate to="/pharmacist/queue" replace />} />
                 <Route path="/pharmacy/history" element={<Navigate to="/pharmacist/history" replace />} />
                 <Route path="/pharmacy/stock" element={<Navigate to="/pharmacist/stock" replace />} />
+              </Route>
 
-                {/* Shared utilities */}
+              {/* ── SHARED AUTHENTICATED ROUTES (ANY LOGGED-IN USER) ── */}
+              <Route
+                element={
+                  <ProtectedRoute loginPath="/login">
+                    <MainLayout />
+                  </ProtectedRoute>
+                }
+              >
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
               </Route>

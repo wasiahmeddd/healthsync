@@ -120,28 +120,22 @@ def get_personas(db: Session = Depends(get_db)):
 
 @app.post("/api/auth/login", response_model=schemas.Token)
 def login(creds: schemas.LoginRequest, db: Session = Depends(get_db)):
-    """Authenticate user with email and password or demo fallback."""
-    user = db.query(models.User).filter(models.User.email == creds.email).first()
-    
-    # If user not found, try matching by full name or role persona fallback
-    if not user:
-        # Check if email is a role keyword or persona
-        user = db.query(models.User).join(models.Role).filter(
-            or_(
-                models.Role.name.ilike(creds.email),
-                models.User.full_name.ilike(f"%{creds.email}%")
-            )
-        ).first()
+    """Authenticate user strictly by email, password hash, and optional expected role."""
+    clean_email = (creds.email or "").strip().lower()
+    user = db.query(models.User).filter(models.User.email == clean_email).first()
 
     if not user:
-        raise HTTPException(status_code=400, detail="User account not found.")
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
 
-    # Password check: allows real hash verification or default demo password 'password123'
-    is_valid_pw = auth.verify_password(creds.password, user.password_hash) or creds.password in ["password123", "demo", "admin"]
-    if not is_valid_pw:
-        raise HTTPException(status_code=400, detail="Invalid password.")
+    if not auth.verify_password(creds.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
 
     role_name = user.role.name if user.role else "USER"
+    if creds.role and role_name != creds.role.upper():
+        raise HTTPException(
+            status_code=403,
+            detail=f"Role mismatch: Account belongs to {role_name} portal."
+        )
     portal_id = None
     if role_name == "DOCTOR" and user.doctor:
         portal_id = user.doctor.id

@@ -12,7 +12,7 @@ export const MainLayout = () => {
       <Navbar />
       <div className="flex-1 flex max-w-7xl w-full mx-auto">
         {user && <Sidebar />}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 min-w-0 overflow-y-auto">
+        <main className="flex-1 p-4 pb-20 sm:p-6 lg:p-8 min-w-0 overflow-y-auto">
           <Outlet />
         </main>
       </div>
