@@ -86,14 +86,8 @@ export const Navbar = () => {
           </div>
         </Link>
 
-        {/* Active Role Isolation Pill (no cross-portal bypass) */}
-        <div className={`hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-bold ${portal.badgeCls}`}>
-          <PortalIcon className="w-3.5 h-3.5" />
-          <span>{portal.label}</span>
-          <span className="inline-flex items-center gap-1 pl-2 ml-1 border-l border-current/20 text-[10px] opacity-80">
-            <ShieldCheck className="w-3 h-3" /> Role Locked
-          </span>
-        </div>
+        {/* Spacer for clean layout */}
+        <div className="flex-1" />
 
         {/* Right Global Actions: Notifications, Dark Mode, Settings, Logout */}
         <div className="flex items-center gap-2 flex-shrink-0">
