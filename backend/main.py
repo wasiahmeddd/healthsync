@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import or_, desc
 
 from .database import engine, Base, get_db, SessionLocal
-from . import models, schemas, auth
+from . import models, schemas, auth, ai_service
 from .seed import seed_database
 
 # Initialize database tables and seed sample clinical data
@@ -834,53 +834,28 @@ def create_consultation(payload: schemas.ConsultationCreate, db: Session = Depen
 @app.post("/api/doctor/scan-prescription")
 def scan_prescription(payload: schemas.OCRScanRequest):
     """
-    Simulated OCR Prescription Scanner.
-    Extracts text from scanned doctor prescription and pre-fills diagnosis, vitals,
-    and medicine items for doctor verification and one-click confirm.
+    AI Vision OCR Prescription Scanner (powered by Gemini 2.5 Flash via geminikey.txt).
+    Reads handwritten or printed prescriptions and returns structured clinical fields
+    for doctor verification before saving.
     """
-    # Sample templates for realistic OCR extraction
-    samples = {
-        "cardiac": {
-            "diagnosis": "Coronary Artery Disease - Angina Prophylaxis",
-            "vitals": {"bp_systolic": 134, "bp_diastolic": 86, "pulse": 76, "spo2": 98, "temp": 98.4},
-            "medicines": [
-                {"medicine_name": "Atorvastatin Calcium 20mg", "dosage": "1 tab", "frequency": "Once daily (Bedtime)", "duration": "30 days", "instructions": "Take after dinner"},
-                {"medicine_name": "Ecosprin 75mg (Aspirin)", "dosage": "1 tab", "frequency": "Once daily (After meal)", "duration": "30 days", "instructions": "Do not take on empty stomach"},
-                {"medicine_name": "Metoprolol Succinate 25mg", "dosage": "1 tab", "frequency": "Twice daily", "duration": "30 days", "instructions": "Monitor morning pulse"}
-            ],
-            "special_instructions": "Low sodium diet, brisk walking 30 mins daily, repeat lipid profile in 6 weeks."
-        },
-        "diabetic": {
-            "diagnosis": "Type 2 Diabetes Mellitus with Peripheral Neuropathy",
-            "vitals": {"bp_systolic": 126, "bp_diastolic": 82, "pulse": 78, "spo2": 99, "temp": 98.6},
-            "medicines": [
-                {"medicine_name": "Metformin Hydrochloride 500mg", "dosage": "1 tab", "frequency": "Twice daily", "duration": "60 days", "instructions": "Take with breakfast and dinner"},
-                {"medicine_name": "Glimepiride 1mg", "dosage": "1 tab", "frequency": "Once daily", "duration": "60 days", "instructions": "Take 15 mins before breakfast"},
-                {"medicine_name": "Methylcobalamin 1500mcg", "dosage": "1 cap", "frequency": "Once daily", "duration": "30 days", "instructions": "Post afternoon meal"}
-            ],
-            "special_instructions": "Maintain diabetic diet chart. Check fasting blood sugar twice a week."
-        },
-        "respiratory": {
-            "diagnosis": "Acute Bronchitis with Mild Airway Obstruction",
-            "vitals": {"bp_systolic": 120, "bp_diastolic": 78, "pulse": 82, "spo2": 96, "temp": 99.1},
-            "medicines": [
-                {"medicine_name": "Amoxicillin + Clavulanic Acid 625mg", "dosage": "1 tab", "frequency": "Twice daily", "duration": "7 days", "instructions": "Complete full antibiotic course"},
-                {"medicine_name": "Levosalbutamol Inhaler (50mcg)", "dosage": "2 puffs", "frequency": "Thrice daily (SOS)", "duration": "14 days", "instructions": "Shake well before inhalation"},
-                {"medicine_name": "Dextromethorphan Cough Syrup", "dosage": "10 ml", "frequency": "Thrice daily", "duration": "5 days", "instructions": "Take after meals"}
-            ],
-            "special_instructions": "Steam inhalation twice daily. Drink warm fluids."
-        }
-    }
+    return ai_service.parse_prescription_with_gemini(
+        image_base64=payload.image_base64,
+        mime_type=payload.mime_type,
+        raw_text=payload.raw_text,
+        sample_id=payload.sample_id,
+    )
 
-    chosen_key = payload.sample_id or "cardiac"
-    result = samples.get(chosen_key, samples["cardiac"])
-
-    return {
-        "status": "success",
-        "ocr_confidence": 0.94,
-        "extracted_data": result,
-        "raw_text_preview": payload.raw_text or f"Dr. Prescription Note\nRx: {', '.join([m['medicine_name'] for m in result['medicines']])}\nAdvice: {result['special_instructions']}"
-    }
+@app.post("/api/doctor/check-interactions")
+def check_drug_interactions(payload: schemas.DrugSafetyCheckRequest):
+    """
+    AI Drug-Allergy & Clinical Interaction Checker.
+    Analyzes proposed medicines against patient allergies & chronic conditions.
+    """
+    return ai_service.check_drug_safety_with_gemini(
+        allergies=payload.allergies or [],
+        conditions=payload.chronic_conditions or [],
+        medicines=payload.medicines or [],
+    )
 
 @app.post("/api/doctor/second-opinion/request")
 def request_second_opinion(payload: schemas.AccessRequestCreate, db: Session = Depends(get_db)):

@@ -8,3 +8,4 @@ export * from './pharmacyApi';
 export * from './consentApi';
 export * from './reminderApi';
 export * from './notificationApi';
+export * from './aiApi';

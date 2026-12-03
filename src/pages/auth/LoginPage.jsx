@@ -148,6 +148,7 @@ export const LoginPage = ({ fixedRole = null, defaultTab = 'login' }) => {
     email: '',
     phone: '',
     dob: '',
+    bloodGroup: 'O+',
     password: '',
     confirmPassword: '',
     licenseNumber: '',
@@ -251,6 +252,7 @@ export const LoginPage = ({ fixedRole = null, defaultTab = 'login' }) => {
           email: form.email,
           phone: form.phone,
           dob: form.dob,
+          bloodGroup: form.bloodGroup,
           password: form.password,
           licenseNumber: form.licenseNumber,
           hospitalName: form.hospitalName,
@@ -455,9 +457,23 @@ export const LoginPage = ({ fixedRole = null, defaultTab = 'login' }) => {
                 required
               />
               {selectedRole === 'PATIENT' && (
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <Field label="Phone" value={form.phone} onChange={upd('phone')} placeholder="+91 9876543210" icon={Phone} />
                   <Field label="Date of Birth" type="date" value={form.dob} onChange={upd('dob')} icon={Calendar} />
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                      Blood Group
+                    </label>
+                    <select
+                      value={form.bloodGroup}
+                      onChange={upd('bloodGroup')}
+                      className="w-full py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    >
+                      {['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'].map(bg => (
+                        <option key={bg} value={bg}>{bg}</option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
               )}
               {(selectedRole === 'DOCTOR' || selectedRole === 'PHARMACIST') && (

@@ -127,4 +127,11 @@ class ReminderCreate(BaseModel):
 class OCRScanRequest(BaseModel):
     raw_text: Optional[str] = None
     image_url: Optional[str] = None
+    image_base64: Optional[str] = None
+    mime_type: Optional[str] = None
     sample_id: Optional[str] = None
+
+class DrugSafetyCheckRequest(BaseModel):
+    allergies: Optional[List[str]] = []
+    chronic_conditions: Optional[List[str]] = []
+    medicines: List[Dict[str, Any]] = []
