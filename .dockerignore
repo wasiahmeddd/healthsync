@@ -1,0 +1,15 @@
+node_modules
+dist
+dist-ssr
+.git
+.firebase
+functions
+report_assets
+src
+public
+*.pdf
+*.bat
+geminikey.txt
+healthsync.db
+__pycache__
+*.pyc

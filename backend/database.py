@@ -1,13 +1,10 @@
 import os
-import sys
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 
 # Database URL configuration
-# Supports MySQL if configured and reachable; automatically defaults to a persistent
-# local SQLite file (healthsync.db) so the backend runs immediately without setup.
-MYSQL_URL = os.getenv("DATABASE_URL", "mysql+pymysql://root:password@localhost:3306/healthsync_db")
-
+# Supports MySQL (e.g. Railway MYSQL_URL / DATABASE_URL) if configured and reachable;
+# automatically defaults to a persistent local SQLite file (healthsync.db) for zero-config local runs.
 def get_sqlite_path():
     if os.getenv("SQLITE_PATH"):
         return os.getenv("SQLITE_PATH")
@@ -25,29 +22,36 @@ def get_sqlite_path():
 
 SQLITE_URL = f"sqlite:///{get_sqlite_path()}"
 
+
+def _normalize_mysql_url(url: str) -> str:
+    if url.startswith("mysql://"):
+        return url.replace("mysql://", "mysql+pymysql://", 1)
+    return url
+
+
 def get_engine():
-    # If explicit non-mysql DATABASE_URL is set, use it
-    custom_url = os.getenv("DATABASE_URL")
+    custom_url = os.getenv("DATABASE_URL") or os.getenv("MYSQL_URL")
     if custom_url and not custom_url.startswith("mysql"):
         return create_engine(custom_url, connect_args={"check_same_thread": False})
-    
-    # Try MySQL if explicitly configured, else fall back gracefully to SQLite
+
     if custom_url and custom_url.startswith("mysql"):
+        normalized_url = _normalize_mysql_url(custom_url)
         try:
-            test_engine = create_engine(custom_url, pool_pre_ping=True, pool_recycle=3600)
-            with test_engine.connect() as conn:
+            test_engine = create_engine(normalized_url, pool_pre_ping=True, pool_recycle=3600)
+            with test_engine.connect():
                 pass
-            print(f" Connected to MySQL Database: {custom_url.split('@')[-1]}")
+            print(f"Connected to MySQL Database: {normalized_url.split('@')[-1]}")
             return test_engine
         except Exception as e:
-            print(f" MySQL connection failed ({e}). Falling back to local SQLite: healthsync.db")
-    
-    # Default SQLite engine (persistent, zero-configuration)
+            print(f"MySQL connection failed ({e}). Falling back to local SQLite: {SQLITE_URL}")
+
     return create_engine(SQLITE_URL, connect_args={"check_same_thread": False})
+
 
 engine = get_engine()
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
+
 
 def get_db():
     db = SessionLocal()
