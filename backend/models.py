@@ -123,7 +123,7 @@ class Pharmacist(Base):
     user_id = Column(String(36), ForeignKey("users.id"), unique=True, nullable=False)
     hospital_id = Column(String(36), ForeignKey("hospitals.id"), nullable=False)
     license_number = Column(String(100), nullable=False)
-    counter_number = Column(String(20), default="Counter 1")
+    counter_number = Column(String(100), default="Counter 1")
 
     user = relationship("User", back_populates="pharmacist")
     hospital = relationship("Hospital", back_populates="pharmacists")

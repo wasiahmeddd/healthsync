@@ -14,6 +14,13 @@ from .seed import seed_database
 # Initialize database tables and seed sample clinical data
 Base.metadata.create_all(bind=engine)
 try:
+    if engine.url.drivername.startswith("mysql"):
+        from sqlalchemy import text
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE pharmacists MODIFY COLUMN counter_number VARCHAR(100)"))
+except Exception:
+    pass
+try:
     _init_db = SessionLocal()
     seed_database(_init_db)
     _init_db.close()
