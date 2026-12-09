@@ -69,10 +69,12 @@ const runLocalSafetyRules = (allergies = [], conditions = [], medicines = []) =>
   return alerts;
 };
 
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+
 export const aiApi = {
   scanPrescription: async ({ imageBase64 = null, mimeType = null, rawText = null, sampleId = null }) => {
     try {
-      const res = await fetch('/api/doctor/scan-prescription', {
+      const res = await fetch(`${API_BASE}/api/doctor/scan-prescription`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -98,7 +100,7 @@ export const aiApi = {
     const cleanConditions = Array.isArray(chronicConditions) ? chronicConditions : [String(chronicConditions || '')];
 
     try {
-      const res = await fetch('/api/doctor/check-interactions', {
+      const res = await fetch(`${API_BASE}/api/doctor/check-interactions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
