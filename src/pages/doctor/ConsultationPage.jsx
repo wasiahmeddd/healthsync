@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { doctorApi, patientApi, subscribeToData } from '../../api';
+import { doctorApi, patientApi, aiApi, subscribeToData } from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { PrescriptionScannerModal } from '../../components/scan/PrescriptionScannerModal';
@@ -38,6 +38,8 @@ export const ConsultationPage = () => {
   const [loading, setLoading] = useState(true);
   const [showScannerModal, setShowScannerModal] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [safetyReport, setSafetyReport] = useState(null);
+  const [checkingSafety, setCheckingSafety] = useState(false);
 
   // Form State
   const [diagnosis, setDiagnosis] = useState('');
@@ -107,6 +109,34 @@ export const ConsultationPage = () => {
 
   const handleRemoveMedicine = (index) => {
     setMedicines(prev => prev.filter((_, i) => i !== index));
+  };
+
+  // Real-time local allergy/condition check whenever medicines change
+  const liveAllergyAlerts = aiApi.checkDrugSafetyLocal(
+    patientRecord?.patient?.healthProfile?.allergies || [],
+    patientRecord?.patient?.healthProfile?.chronicConditions || [],
+    medicines
+  );
+
+  const handleRunAISafetyCheck = async () => {
+    setCheckingSafety(true);
+    try {
+      const report = await aiApi.checkDrugSafetyWithAI({
+        allergies: patientRecord?.patient?.healthProfile?.allergies || [],
+        chronicConditions: patientRecord?.patient?.healthProfile?.chronicConditions || [],
+        medicines,
+      });
+      setSafetyReport(report);
+      if (report.overall_status === 'DANGER') {
+        addToast('High-severity allergy or drug conflict detected!', 'error');
+      } else if (report.overall_status === 'CAUTION') {
+        addToast('Moderate clinical caution noted in prescription.', 'warning');
+      } else {
+        addToast('AI Pharmacology Check: No conflicts detected.', 'success');
+      }
+    } finally {
+      setCheckingSafety(false);
+    }
   };
 
   const handleMedicineChange = (index, field, value) => {
@@ -413,15 +443,81 @@ export const ConsultationPage = () => {
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={handleAddMedicine}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 font-bold text-xs hover:bg-teal-100 transition"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Add Medicine</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleRunAISafetyCheck}
+                  disabled={checkingSafety}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 font-bold text-xs hover:bg-amber-100 transition disabled:opacity-60"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{checkingSafety ? 'Checking AI...' : 'AI Allergy & Safety Check'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleAddMedicine}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 font-bold text-xs hover:bg-teal-100 transition"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Add Medicine</span>
+                </button>
+              </div>
             </div>
+
+            {/* Live AI / Clinical Allergy & Interaction Alerts */}
+            {(liveAllergyAlerts.length > 0 || safetyReport) && (
+              <div className="space-y-2">
+                {safetyReport && (
+                  <div className={`p-3.5 rounded-2xl border text-xs flex items-start justify-between gap-3 ${
+                    safetyReport.overall_status === 'DANGER'
+                      ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
+                      : safetyReport.overall_status === 'CAUTION'
+                      ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200'
+                      : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+                  }`}>
+                    <div className="space-y-0.5">
+                      <p className="font-bold flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        AI Clinical Safety Summary ({safetyReport.overall_status})
+                      </p>
+                      <p>{safetyReport.summary}</p>
+                    </div>
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/70 dark:bg-slate-900/70 flex-shrink-0">
+                      {safetyReport.engine}
+                    </span>
+                  </div>
+                )}
+
+                {(safetyReport?.alerts?.length ? safetyReport.alerts : liveAllergyAlerts).map((alert, aIdx) => (
+                  <div
+                    key={aIdx}
+                    className={`p-3.5 rounded-2xl border text-xs space-y-1 ${
+                      alert.severity === 'HIGH'
+                        ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-200'
+                        : 'bg-amber-50 dark:bg-amber-950/50 border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-200'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-extrabold flex items-center gap-1.5">
+                        <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+                        {alert.title}
+                      </span>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        alert.severity === 'HIGH' ? 'bg-rose-600 text-white' : 'bg-amber-600 text-white'
+                      }`}>
+                        {alert.severity} RISK
+                      </span>
+                    </div>
+                    <p>{alert.reason}</p>
+                    {alert.alternative && (
+                      <p className="font-semibold text-teal-700 dark:text-teal-300">
+                        Suggested Alternative: {alert.alternative}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
 
             {/* Medicines List */}
             <div className="space-y-3">

@@ -17,7 +17,7 @@ export const NotFoundPage = () => (
         <button onClick={() => window.history.back()} className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition">
           <ArrowLeft className="w-4 h-4" /> Go Back
         </button>
-        <Link to="/home" className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm transition">
+        <Link to="/" className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm transition">
           <Home className="w-4 h-4" /> Home
         </Link>
       </div>

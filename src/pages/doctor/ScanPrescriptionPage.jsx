@@ -75,6 +75,7 @@ export const ScanPrescriptionPage = () => {
 
       {showScanner && (
         <PrescriptionScannerModal
+          isOpen={showScanner}
           onClose={() => setShowScanner(false)}
           onScanComplete={handleScanComplete}
         />

@@ -5,6 +5,7 @@ dist-ssr
 *.local
 venv/
 .env
+geminikey.txt
 
 # Python artifacts
 __pycache__/

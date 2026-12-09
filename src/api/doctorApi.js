@@ -29,6 +29,35 @@ export const doctorApi = {
   getPatientTimeline: async (patientId, doctorId) => {
     await delay(100);
     const data = getStoredData();
+
+    // Enforce sovereign consent gate when accessed by a doctor
+    if (doctorId) {
+      const hasAppointment = data.appointments.some(
+        a => a.doctorId === doctorId && a.patientId === patientId && a.status !== 'Cancelled'
+      );
+      const activeGrant = data.accessGrants.find(
+        g => g.doctorId === doctorId && g.patientId === patientId && g.isActive
+      );
+      if (!hasAppointment && !activeGrant) {
+        throw new Error("Consent Required: You do not have an active appointment or approved access grant to view this patient's timeline.");
+      }
+
+      const scope = !hasAppointment && activeGrant ? activeGrant.scope : 'FULL';
+      if (scope === 'PRESCRIPTIONS_ONLY') {
+        return data.prescriptions
+          .filter(p => p.patientId === patientId)
+          .map(rx => ({
+            id: `rx-${rx.id}`,
+            type: 'PRESCRIPTION',
+            date: rx.date,
+            title: `Prescription #${rx.id}`,
+            subtitle: `Prescribed by ${rx.doctorName}`,
+            description: rx.items?.map(i => `${i.medicineName || i.name} (${i.dosage})`).join(', ')
+          }))
+          .sort((a, b) => new Date(b.date) - new Date(a.date));
+      }
+    }
+
     const events = [];
     data.appointments.filter(a => a.patientId === patientId).forEach(apt => {
       events.push({
